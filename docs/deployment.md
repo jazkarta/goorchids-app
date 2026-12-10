@@ -103,10 +103,20 @@ Useful commands on the server:
 Deploy with Ansible
 -------------------
 
-Install Ansible dependencies locally, with Python 3.13 or newer (required
-by ansible-core 2.22):
+Install the Ansible dependencies locally with
+[uv](https://docs.astral.sh/uv/). ansible-core 2.22 needs Python 3.13 or
+newer on your machine; uv downloads it if needed. Keep the virtualenv
+outside the repository:
 
-    python -m pip install -r ansible/requirements.txt
+    uv venv -p 3.14 ~/.venvs/goorchids-ansible
+    uv pip install -p ~/.venvs/goorchids-ansible -r ansible/requirements.txt
+    source ~/.venvs/goorchids-ansible/bin/activate
+
+`ansible/requirements.txt` is generated from `ansible/requirements.in`. To
+change or upgrade the Ansible dependencies, edit the `.in` file and run,
+from `ansible/`:
+
+    uv pip compile --python-version 3.13 --upgrade requirements.in -o requirements.txt
 
 Run Ansible from the `ansible/` directory so `ansible.cfg` is loaded and
 the inventory and vault password file paths resolve as expected:
