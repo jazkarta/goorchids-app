@@ -132,6 +132,24 @@ Remove local Docker volumes and all local data:
 
     docker compose down -v
 
+Python dependencies
+-------------------
+
+The pinned dependencies in `requirements.txt` and `requirements_dev.txt`
+are generated with [uv](https://docs.astral.sh/uv/) from the matching
+`.in` files. The image runs Python 3.10, so compile for that version. To
+add or change a dependency, edit the `.in` file, then run:
+
+    uv pip compile --python-version 3.10 requirements.in -o requirements.txt
+    uv pip compile --python-version 3.10 requirements_dev.in -o requirements_dev.txt
+
+Without `--upgrade`, uv keeps the existing pins and only resolves what
+changed. To upgrade one package, add `--upgrade-package <name>`. Then
+rebuild the image with `docker compose build goorchids`.
+
+The Ansible dependencies have their own `ansible/requirements.in`; see
+`docs/deployment.md`.
+
 S3 and media
 ------------
 
