@@ -4,7 +4,13 @@
     goorchids_user: goorchids
   tasks:
     - name: Install docker
-      ansible.builtin.include_tasks: tasks/docker.yml
+      ansible.builtin.include_tasks:
+        file: tasks/docker.yml
+        apply:
+          tags:
+            - docker
+      tags:
+        - docker
     - name: Rotate logs
       ansible.builtin.include_tasks: tasks/logrotate.yml
     - name: Create users
