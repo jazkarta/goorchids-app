@@ -173,18 +173,20 @@ Do staging first, then production. On each host:
 
        ansible-playbook production.yml --limit staging --tags docker
 
-3. Release the Docker holds and bring the current release up to date:
+3. Bring the current release up to date. Keep the Docker holds: without
+   them `full-upgrade` would also upgrade Docker.
 
-       sudo apt-mark unhold docker-ce docker-ce-cli docker-ce-rootless-extras containerd.io docker-buildx-plugin docker-compose-plugin
        sudo apt update && sudo apt full-upgrade
        sudo reboot
 
-4. Inside `tmux`, run `sudo do-release-upgrade`. When it asks about
-   modified configuration files, keep the local version. Reboot when it
-   finishes.
+4. Inside `tmux`, run `sudo do-release-upgrade`. It disables the Docker
+   repository, so Docker does not change during the upgrade. When it asks
+   about modified configuration files, keep the local version. If it
+   offers to remove obsolete packages, view the list (`d`) and answer no
+   if any Docker package is on it. Reboot when it finishes.
 5. Run the Docker tasks against the host again. They re-enable the Docker
-   repository, which the release upgrade disables, installs the pinned
-   Docker versions for the new release and hold them again.
+   repository for the new release, install the pinned Docker versions
+   built for it and hold them again.
 6. Check `docker compose ps`, the Traefik log, the site and search.
 7. Repeat steps 3 to 6 for the next LTS.
 
