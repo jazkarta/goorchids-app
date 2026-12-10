@@ -103,9 +103,20 @@ Useful commands on the server:
 Deploy with Ansible
 -------------------
 
-Install Ansible dependencies locally:
+Install the Ansible dependencies locally with
+[uv](https://docs.astral.sh/uv/). ansible-core 2.22 needs Python 3.13 or
+newer on your machine; uv downloads it if needed. Keep the virtualenv
+outside the repository:
 
-    python -m pip install -r ansible/requirements.txt
+    uv venv -p 3.14 ~/.venvs/goorchids-ansible
+    uv pip install -p ~/.venvs/goorchids-ansible -r ansible/requirements.txt
+    source ~/.venvs/goorchids-ansible/bin/activate
+
+`ansible/requirements.txt` is generated from `ansible/requirements.in`. To
+change or upgrade the Ansible dependencies, edit the `.in` file and run,
+from `ansible/`:
+
+    uv pip compile --python-version 3.13 --upgrade requirements.in -o requirements.txt
 
 Run Ansible from the `ansible/` directory so `ansible.cfg` is loaded and
 the inventory and vault password file paths resolve as expected:
@@ -142,6 +153,49 @@ run it against production.
 The playbooks also install `/etc/logrotate.d/goorchids-traefik`, which
 rotates `var/log/traefik.log` daily (or when it exceeds 100 MB when
 logrotate runs) and keeps 14 compressed copies.
+
+Upgrading Ubuntu
+----------------
+
+The services run in containers and keep their data in Docker volumes, so
+an Ubuntu release upgrade does not change them. The playbooks add the
+Docker apt repository for the host's current release, with the key in
+`/etc/apt/keyrings/docker.asc`, and install the pinned Docker versions
+built for that release.
+
+`do-release-upgrade` moves one LTS at a time (22.04 -> 24.04 -> 26.04).
+Do staging first, then production. On each host:
+
+1. Take a database dump (see below) and an EC2 snapshot or AMI.
+2. Run only the playbook's Docker tasks against the host, so the Docker
+   repository uses the keyring format that newer apt requires (from
+   `ansible/`, with `--limit staging` or `--limit production`):
+
+       ansible-playbook production.yml --limit staging --tags docker
+
+3. Bring the current release up to date. Keep the Docker holds: without
+   them `full-upgrade` would also upgrade Docker.
+
+       sudo apt update && sudo apt full-upgrade
+       sudo reboot
+
+4. `do-release-upgrade` refuses to start while the held Docker packages
+   have newer versions in Docker's repository. Set that repository aside
+   (the Docker tasks write a new one for the next release):
+
+       sudo mv /etc/apt/sources.list.d/docker.sources /root/
+       sudo apt update
+
+   Then, inside `tmux`, run `sudo do-release-upgrade`. Docker does not
+   change during the upgrade. When it asks
+   about modified configuration files, keep the local version. If it
+   offers to remove obsolete packages, view the list (`d`) and answer no
+   if any Docker package is on it. Reboot when it finishes.
+5. Run the Docker tasks against the host again. They re-enable the Docker
+   repository for the new release, install the pinned Docker versions
+   built for it and hold them again.
+6. Check `docker compose ps`, the Traefik log, the site and search.
+7. Repeat steps 3 to 6 for the next LTS.
 
 Manual deploy commands
 ----------------------

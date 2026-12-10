@@ -1,15 +1,60 @@
-- name: Add Docker GPG apt Key
+# The Docker apt key lives in its own keyring, referenced by Signed-By,
+# because apt-key (and so ansible.builtin.apt_key) is gone from apt 3,
+# which Ubuntu ships from 25.04 on.
+- name: Create the apt keyrings directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the Docker apt key
+  become: true
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add the Docker repository for this Ubuntu release
+  become: true
+  ansible.builtin.copy:
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/ubuntu
+      Suites: {{ ansible_facts['distribution_release'] }}
+      Components: stable
+      Signed-By: /etc/apt/keyrings/docker.asc
+    dest: /etc/apt/sources.list.d/docker.sources
+    owner: root
+    group: root
+    mode: "0644"
+
+# Hosts set up by earlier versions of this playbook have a one-line
+# docker.list (left disabled by do-release-upgrade) and the key in the
+# legacy /etc/apt/trusted.gpg keyring. ansible.builtin.apt_key is
+# deprecated (removed in ansible-core 2.25): drop these cleanup tasks once
+# staging and production have both run them.
+- name: Remove the legacy Docker source list
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/docker.list
+    state: absent
+
+- name: Check whether apt-key is still installed
+  ansible.builtin.stat:
+    path: /usr/bin/apt-key
+  register: docker_apt_key_bin
+
+- name: Remove the Docker key from the legacy apt keyring
   become: true
   ansible.builtin.apt_key:
-    url: https://download.docker.com/linux/ubuntu/gpg
-    state: present
-
-- name: Add Docker Repository
-  become: true
-  ansible.builtin.apt_repository:
-    repo: deb https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
-    state: present
-    filename: docker
+    id: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+    state: absent
+  when: docker_apt_key_bin.stat.exists
 
 - name: Update apt and install pinned docker-ce
   become: true
