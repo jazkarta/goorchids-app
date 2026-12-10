@@ -24,6 +24,9 @@ node_modules
 dev/venv
 dev/usr
 
+# Local virtualenvs (uv, venv)
+.venv
+
 .env
 .direnv
 ansible/vault_password.txt
