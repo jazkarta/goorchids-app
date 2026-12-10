@@ -179,8 +179,15 @@ Do staging first, then production. On each host:
        sudo apt update && sudo apt full-upgrade
        sudo reboot
 
-4. Inside `tmux`, run `sudo do-release-upgrade`. It disables the Docker
-   repository, so Docker does not change during the upgrade. When it asks
+4. `do-release-upgrade` refuses to start while the held Docker packages
+   have newer versions in Docker's repository. Set that repository aside
+   (the Docker tasks write a new one for the next release):
+
+       sudo mv /etc/apt/sources.list.d/docker.sources /root/
+       sudo apt update
+
+   Then, inside `tmux`, run `sudo do-release-upgrade`. Docker does not
+   change during the upgrade. When it asks
    about modified configuration files, keep the local version. If it
    offers to remove obsolete packages, view the list (`d`) and answer no
    if any Docker package is on it. Reboot when it finishes.
