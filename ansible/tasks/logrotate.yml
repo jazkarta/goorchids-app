@@ -16,3 +16,34 @@
     owner: root
     group: root
     mode: "0644"
+
+# The systemd journal had grown to 1.8 GB on staging and 2.4 GB on
+# production; journald's default cap (10% of the filesystem) is too high
+# for these small root volumes.
+- name: Create the journald drop-in directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Cap the systemd journal at 500 MB
+  become: true
+  ansible.builtin.copy:
+    content: |
+      [Journal]
+      SystemMaxUse=500M
+    dest: /etc/systemd/journald.conf.d/50-size.conf
+    owner: root
+    group: root
+    mode: "0644"
+  register: journald_size_conf
+
+- name: Restart journald to apply the cap
+  become: true
+  ansible.builtin.systemd_service:
+    name: systemd-journald
+    state: restarted
+  when: journald_size_conf is changed

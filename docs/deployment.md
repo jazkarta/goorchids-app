@@ -152,7 +152,9 @@ run it against production.
 
 The playbooks also install `/etc/logrotate.d/goorchids-traefik`, which
 rotates `var/log/traefik.log` daily (or when it exceeds 100 MB when
-logrotate runs) and keeps 14 compressed copies.
+logrotate runs) and keeps 14 compressed copies, and
+`/etc/systemd/journald.conf.d/50-size.conf`, which caps the systemd
+journal at 500 MB.
 
 Upgrading Ubuntu
 ----------------
@@ -178,6 +180,15 @@ Do staging first, then production. On each host:
 
        sudo apt update && sudo apt full-upgrade
        sudo reboot
+
+   `full-upgrade` also keeps back *phased updates*, which Ubuntu rolls
+   out to a growing share of machines over several days, and
+   `do-release-upgrade` may count them as pending updates. After the
+   reboot, list what is still upgradable, apart from Docker, and install
+   it explicitly. For example, on production in December 2026:
+
+       apt list --upgradable
+       sudo apt install --only-upgrade tmux landscape-common
 
 4. `do-release-upgrade` refuses to start while the held Docker packages
    have newer versions in Docker's repository. Set that repository aside
